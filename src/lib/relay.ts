@@ -1,11 +1,9 @@
 /**
- * Shape check for a future phone → relay handoff.
- * A valid body is an already-signed transaction plus the nonce account
- * it depends on. This module never signs, stores, or submits anything,
- * and it rejects anything that looks like key material.
+ * Shape check for a phone → relay handoff.
+ * A valid body is an already-signed devnet transaction plus the nonce account
+ * it depends on. This module never accepts key material.
  */
 
-const CLUSTERS = new Set(["mainnet-beta", "devnet", "testnet"]);
 const ALLOWED_FIELDS = new Set(["signedTransaction", "nonceAccount", "cluster"]);
 
 const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -131,17 +129,20 @@ export function validateRelayBody(body: unknown): RelayAcceptance | RelayRejecti
     };
   }
 
-  if (typeof nonceAccount !== "string" || !isNonceAccountAddress(nonceAccount)) {
+  if (
+    nonceAccount !== undefined &&
+    (typeof nonceAccount !== "string" || !isNonceAccountAddress(nonceAccount))
+  ) {
     return {
       ok: false,
       message: "nonceAccount must be the base58 address of the durable nonce account.",
     };
   }
 
-  if (cluster !== undefined && (typeof cluster !== "string" || !CLUSTERS.has(cluster))) {
+  if (cluster !== undefined && cluster !== "devnet") {
     return {
       ok: false,
-      message: "cluster must be mainnet-beta, devnet, or testnet.",
+      message: "This relay only submits to Solana devnet.",
     };
   }
 
@@ -149,20 +150,28 @@ export function validateRelayBody(body: unknown): RelayAcceptance | RelayRejecti
 }
 
 export const RELAY_CONTRACT = {
-  live: false,
+  live: true,
+  cluster: "devnet",
   method: "POST",
   path: "/api/relay",
   purpose:
-    "Future handoff for phones that regain internet. They POST an already-signed transaction. The server will submit that transaction to Solana. It never accepts or stores private keys.",
+    "Handoff for phones that regain internet. They POST an already-signed devnet transaction. This server submits that transaction to Solana devnet. It never accepts or stores private keys.",
   body: {
     signedTransaction:
-      "Standard base64 of a signed Solana transaction. Decoded length 80–1232 bytes.",
+      "Standard base64 of a signed legacy transaction, or the same value with an sg1: prefix. Decoded length 80–1232 bytes.",
     nonceAccount: "Base58 address of the durable nonce account the signature depends on.",
-    cluster: "Optional. One of mainnet-beta, devnet, testnet.",
+    cluster: "Optional. Only devnet is accepted.",
+  },
+  limits: {
+    asset: "Circle devnet USDC",
+    mint: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+    maxAmount: "10 USDC",
+    rateLimit: "8 submits per IP per hour",
   },
   notes: [
+    "Devnet only. Devnet USDC has no dollar value.",
     "Do not send private keys, seeds, mnemonics, or keypairs. Those requests are rejected.",
-    "A body that matches this shape currently returns 501. Nothing is stored or submitted.",
-    "Phones should not retry a 501 in a loop. The relay is not live.",
+    "The transaction must advance a durable nonce and transferChecked at most 10 devnet USDC.",
+    "There is no double-spend protection beyond what Solana enforces when the transaction lands.",
   ],
 } as const;

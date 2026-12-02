@@ -7,6 +7,7 @@ const links = [
   { href: "/#how", label: "How it works" },
   { href: "/#why", label: "Why Solana" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/try", label: "Try devnet" },
 ];
 
 export function SiteHeader() {

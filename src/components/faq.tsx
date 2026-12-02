@@ -41,13 +41,19 @@ const questions = [
   {
     id: "install",
     question: "How do I get the app if the internet is already off?",
-    answer: `You don't get it from this website. Install ${APP_NAME} while you still have a connection. During a shutdown, someone who already has it can pass the APK from phone to phone. The download on this page is not live, so there is nothing to sideload from here yet.`,
+    answer: `Install the devnet beta APK while you still have a connection. GitHub Actions builds that APK, and this page links it when NEXT_PUBLIC_APK_URL is set. During a shutdown, someone who already has it can pass the file phone to phone. Don't install an APK a stranger sends you and calls ${APP_NAME}.`,
   },
   {
     id: "keys",
     question: "Will this site, or the relay, ask for my keys?",
     answer:
-      "No. When the relay is switched on, a phone that regains internet hands it an already-signed transaction. The server submits that transaction. It does not want a seed phrase or a private key, and requests that include them are rejected. Nothing on this page asks for one either.",
+      "No. The devnet relay accepts an already-signed transaction and submits that. It rejects a seed phrase, a private key, or a keypair. Nothing on this page asks for one either. Keys stay in Android secure storage.",
+  },
+  {
+    id: "beta",
+    question: "What does the devnet beta actually protect me from?",
+    answer:
+      "Not a double-spend. Until the transfer lands, the sender can still spend the same devnet USDC online, or advance the nonce so this signature dies. The cap is 10 devnet USDC, and devnet USDC has no dollar value. Durable nonces still work today. Solana's draft SIMD-0723 would remove them after an offline-signature program is ready. No removal date is set. This beta uses them because that is what lets a phone sign now and another phone submit later.",
   },
 ];
 

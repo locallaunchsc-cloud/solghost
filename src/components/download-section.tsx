@@ -3,34 +3,48 @@ import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/section-heading";
 
 export function DownloadSection() {
+  const apkUrl = process.env.NEXT_PUBLIC_APK_URL?.trim();
+
   return (
     <section id="download" className="py-16 sm:py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <SectionHeading
-            eyebrow="Android APK"
-            title="The build is not up yet."
-            lede={`${APP_NAME} is Android-first. A direct APK will live here so someone who already installed it can pass the file phone to phone during a shutdown.`}
+            eyebrow="Android APK · devnet beta"
+            title={apkUrl ? "Install the devnet beta." : "The APK is built in CI."}
+            lede={`${APP_NAME} is Android-first. The beta signs Circle devnet USDC with a durable nonce and can pass that signature by QR or Bluetooth. It is not a mainnet wallet.`}
           />
           <p
             id="apk-status"
             className="mt-5 max-w-xl text-sm leading-6 text-pretty text-muted-foreground"
           >
-            There is no file to download today. Install the app before you need it. Once a
-            build exists, copy it from a phone that already has it. Don&apos;t install an APK a
-            stranger sends you and calls {APP_NAME}.
+            {apkUrl
+              ? "This build is debug-signed for sideloading. Install it before you need it. During a shutdown, someone who already has the file can pass it phone to phone."
+              : "GitHub Actions uploads app-debug.apk as a workflow artifact. Set NEXT_PUBLIC_APK_URL to that file, or to a release URL, and this button becomes the download. Until then there is no file on this page."}{" "}
+            Don&apos;t install an APK a stranger sends you and calls {APP_NAME}.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              disabled
-              aria-describedby="apk-status"
-              className="h-12 rounded-full px-6 text-base"
-            >
-              APK coming soon
-            </Button>
+            {apkUrl ? (
+              <Button
+                nativeButton={false}
+                render={<a href={apkUrl} />}
+                aria-describedby="apk-status"
+                className="h-12 rounded-full px-6 text-base"
+              >
+                Download devnet beta APK
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled
+                aria-describedby="apk-status"
+                className="h-12 rounded-full px-6 text-base"
+              >
+                APK builds in CI
+              </Button>
+            )}
             <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-muted-foreground">
-              Coming soon
+              Devnet beta
             </span>
           </div>
         </div>
@@ -42,13 +56,13 @@ export function DownloadSection() {
             <div className="rounded-[1.5rem] border border-white/10 bg-black/50 px-4 py-5">
               <div className="flex items-center justify-between text-[10px] text-muted-foreground">
                 <span>No service</span>
-                <span className="text-[#c9a6ff]">Bluetooth on</span>
+                <span className="text-[#c9a6ff]">Devnet beta</span>
               </div>
               <p className="mt-6 font-heading text-sm font-bold">{APP_NAME}</p>
               <p className="mt-6 text-xs text-muted-foreground">To a friend</p>
               <p className="mt-1 font-heading text-4xl font-bold tracking-tight">8 USDC</p>
               <p className="mt-6 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs leading-5 text-muted-foreground">
-                Signed on this phone. Passing to 3 nearby phones. Not settled.
+                Signed on this phone. The internet cannot see it yet.
               </p>
             </div>
           </div>

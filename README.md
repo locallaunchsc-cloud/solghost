@@ -6,7 +6,52 @@ Phones sign a transfer offline with a Solana durable nonce and pass it across a 
 
 The working name is a single constant, `APP_NAME`, in [`src/lib/brand.ts`](src/lib/brand.ts). Change that string to rename the product across the page, metadata, and social card.
 
-This site does not define a token, a ticker, or a contract address. USDC means Circle's existing dollar stablecoin on Solana.
+This site does not define a token, a ticker, or a contract address. USDC means Circle's existing dollar stablecoin. The Android beta and the relay use Circle's published devnet mint, `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`. Devnet USDC has no dollar value.
+
+## Devnet beta
+
+The Android app lives in [`mobile/`](mobile). It is a devnet beta, not a mainnet wallet.
+
+What it does:
+
+1. Create or import a wallet. The secret is stored with Android's secure storage (`expo-secure-store`). Do not import a mainnet key.
+2. While online, create a durable nonce account. Devnet SOL has to come from [faucet.solana.com](https://faucet.solana.com/). The public RPC `requestAirdrop` method returns HTTP 410.
+3. While offline, sign a Circle devnet USDC transfer against that nonce. The cap is 10 USDC.
+4. Show the signed packet as a QR code (`sg1:…`) and advertise it over Bluetooth LE. A receiving phone stores it and can forward it.
+5. Whichever phone is online submits the signed bytes to devnet and opens the explorer.
+
+The same packet can be pasted or scanned on [`/try`](/try). `POST /api/relay` submits it. The relay is devnet-only, rate-limited, and rejects keys.
+
+### Limits, said plainly
+
+- There is no double-spend protection beyond Solana itself. Until the transfer lands, the sender can spend the same USDC online or advance the nonce. Only one of those can succeed. The receiver cannot see the balance while offline.
+- The cap is 10 devnet USDC per transfer. That is a product limit, not a chain rule.
+- Durable nonces still work. Solana's draft [SIMD-0723](https://github.com/solana-foundation/solana-improvement-documents/pull/723) would remove them after an offline-signature program is ready. No removal date is set. This beta uses them because a normal signature dies in about a minute.
+- Bluetooth LE is implemented and untested on hardware. It needs two physical Android phones. QR and paste are the paths that do not need a second radio.
+- The public devnet faucet is closed, so the automated devnet submit test skips unless `SOLGHOST_DEVNET_SECRET` is a funded key. Unit tests for building, signing, inspecting, and store-and-forward run without a network.
+
+### Get the APK
+
+GitHub Actions workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) builds a debug-signed `app-debug.apk` and uploads it as the artifact `solghost-devnet-beta-apk`.
+
+After a run, download that artifact from the Actions tab. To make the website button a real download, set `NEXT_PUBLIC_APK_URL` to the file URL and redeploy. Until that variable is set, the button says the APK builds in CI.
+
+Local build, from a machine with Node 22, JDK 17 or 21, and the Android SDK:
+
+```bash
+npm ci --prefix protocol && npm run build --prefix protocol
+npm ci --prefix mobile
+cd mobile && npx expo prebuild --platform android --no-install
+cd android && ./gradlew assembleDebug
+```
+
+The APK is `mobile/android/app/build/outputs/apk/debug/app-debug.apk`. Allow installs from unknown sources. This is a debug-signed devnet beta.
+
+Protocol tests:
+
+```bash
+npm test --prefix protocol
+```
 
 ## Local development
 
@@ -81,7 +126,7 @@ Read the list in the Upstash console's data browser. The `solghost:waitlist:` pr
 
 ## Relay stub
 
-`POST /api/relay` is the future path for a phone that regains internet and needs to hand off an already-signed transaction. It checks the JSON shape and returns **501**. It does not store the body, submit it to Solana, or accept keys.
+`POST /api/relay` submits an already-signed **devnet** transaction. It checks the shape, rejects keys, requires a durable-nonce `transferChecked` of Circle devnet USDC at or under 10 USDC, and sends the bytes to devnet. It does not store the body.
 
 `GET /api/relay` returns the contract as JSON.
 
@@ -93,9 +138,9 @@ Read the list in the Upstash console's data browser. The `solghost:waitlist:` pr
 }
 ```
 
-`cluster` is optional: `mainnet-beta`, `devnet`, or `testnet`.
+`cluster` is optional and must be `devnet` when present. Mainnet is rejected.
 
-A body that includes a private key, seed, mnemonic, or keypair — including a field whose name says so, or a transaction string that is a JSON array of numbers — is rejected with **400**. A shape that does not match is also **400**. A shape that matches is **501** with `retry: false`, so a phone should not poll it in a loop. Nothing is submitted.
+A body that includes a private key, seed, mnemonic, or keypair is rejected with **400**. A shape that does not match is also **400**. A transaction devnet accepts returns the signature and an explorer URL. Each IP can submit 8 times an hour. With Upstash Redis configured, that limit is shared across instances. Without it, each server instance keeps its own count.
 
 ```bash
 curl -s http://127.0.0.1:3000/api/relay

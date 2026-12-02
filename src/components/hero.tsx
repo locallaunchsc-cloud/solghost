@@ -22,7 +22,7 @@ export function Hero() {
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-muted-foreground">
             <span className="size-1.5 rounded-full bg-solana-green" aria-hidden="true" />
-            Android first · USDC only
+            Devnet beta · Android first · USDC only
           </p>
           <h1 className="mt-5 font-heading text-[2.15rem] leading-[0.96] font-bold tracking-tight sm:text-6xl lg:text-[4.35rem]">
             <span className="block">{lead}</span>
