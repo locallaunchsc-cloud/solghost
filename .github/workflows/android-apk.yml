@@ -2,6 +2,13 @@ name: Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "mobile/**"
+      - "protocol/**"
+      - ".github/workflows/android-apk.yml"
   push:
     branches:
       - main
@@ -47,6 +54,9 @@ jobs:
       - run: npm ci
         working-directory: protocol
       - run: npm test
+        working-directory: protocol
+      - name: App guard tests
+        run: npx tsx --test ../src/lib/client-ip.test.ts ../src/lib/relay-guard.test.ts ../src/lib/security-headers.test.ts ../src/lib/qr-image.test.ts
         working-directory: protocol
 
   apk:
@@ -94,16 +104,17 @@ jobs:
           path: solghost-devnet-beta.apk
           if-no-files-found: error
       - name: Publish devnet beta release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0-devnet-beta
-          name: SolGhost v0.1.0-devnet-beta
+          tag_name: v0.1.1-devnet-beta
+          name: SolGhost v0.1.1-devnet-beta
           target_commitish: ${{ github.sha }}
           prerelease: true
           fail_on_unmatched_files: true
           files: solghost-devnet-beta.apk
           body: |
-            Debug-signed Android APK for the SolGhost devnet beta.
+            Debug-signed Android APK for the SolGhost devnet beta, built from main after the security fixes. The v0.1.0-devnet-beta release is unchanged.
 
             Install from unknown sources. This is not a mainnet wallet. The app signs Circle devnet USDC with a durable nonce and can pass that signature by QR or Bluetooth.
 

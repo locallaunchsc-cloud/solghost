@@ -77,6 +77,9 @@ export default function WalletScreen() {
         onChangeText={setSecret}
         autoCapitalize="none"
         autoCorrect={false}
+        autoComplete="off"
+        secureTextEntry
+        textContentType="none"
         placeholder="Import base58 secret or JSON array"
         placeholderTextColor={colors.muted}
         style={styles.input}

@@ -6,10 +6,22 @@ export {
   PACKET_PREFIX,
   MAX_MESH_HOPS,
   explorerTxUrl,
+  safeExplorerHref,
   devnetRpcUrl,
   configuredMint,
 } from "./constants";
-export { encodePacket, decodePacket, wrapEnvelope, parseEnvelope, ingestPacket } from "./mesh";
+export { parseWalletSecret } from "./wallet-secret";
+export {
+  encodePacket,
+  decodePacket,
+  wrapEnvelope,
+  parseEnvelope,
+  ingestPacket,
+  MIN_PACKET_BYTES,
+  MAX_PACKET_BYTES,
+  MAX_PACKET_TEXT,
+  MAX_INBOX,
+} from "./mesh";
 export type { MeshEnvelope, InboxItem } from "./mesh";
 export {
   assertTransferAmount,

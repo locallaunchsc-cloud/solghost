@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { safeExplorerHref } from "@solghost/protocol";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { qrImageTooLarge } from "@/lib/qr-image";
 
 type Result =
   | { kind: "idle" }
@@ -40,15 +42,19 @@ export function TryDemo() {
         confirmation?: string;
         amount?: string;
       } | null;
-      if (!response.ok || !data?.ok || !data.signature || !data.explorerUrl) {
-        setResult({ kind: "error", message: data?.message ?? "Devnet did not accept that transaction." });
+      const explorerUrl = data?.explorerUrl ? safeExplorerHref(data.explorerUrl) : null;
+      if (!response.ok || !data?.ok || !data.signature || !explorerUrl) {
+        setResult({
+          kind: "error",
+          message: data?.message ?? "Devnet did not accept that transaction.",
+        });
         return;
       }
       setResult({
         kind: "done",
         message: data.message ?? "Submitted.",
         signature: data.signature,
-        explorerUrl: data.explorerUrl,
+        explorerUrl,
         confirmation: data.confirmation ?? "submitted",
         amount: data.amount ?? "",
       });
@@ -60,6 +66,10 @@ export function TryDemo() {
 
   async function onFile(file: File | undefined) {
     if (!file) return;
+    if (qrImageTooLarge(file.size)) {
+      setResult({ kind: "error", message: "That image is too large. Use a photo under 4 MB." });
+      return;
+    }
     setResult({ kind: "loading" });
     try {
       const bitmap = await createImageBitmap(file);

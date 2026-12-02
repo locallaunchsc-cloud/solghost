@@ -1,7 +1,7 @@
 import { decodePacket, explorerTxUrl, inspectSignedTransfer, submitSignedDevnetTransfer } from "@solghost/protocol";
 import { json, readJson } from "@/lib/http";
 import { RELAY_CONTRACT, validateRelayBody } from "@/lib/relay";
-import { allowRelaySubmit } from "@/lib/relay-rate";
+import { allowRelaySubmit, claimRelaySignature, releaseRelaySignature } from "@/lib/relay-rate";
 
 /**
  * Devnet relay. Phones POST an already-signed transaction.
@@ -64,6 +64,18 @@ export async function POST(request: Request) {
     );
   }
 
+  const claimed = await claimRelaySignature(inspected.signature);
+  if (!claimed) {
+    return json(
+      {
+        ok: false,
+        code: "replay",
+        message: "This signed transfer was already processed.",
+      },
+      409,
+    );
+  }
+
   try {
     const submitted = await submitSignedDevnetTransfer(raw);
     return json({
@@ -82,6 +94,10 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Devnet did not accept that transaction.";
+    if (/already processed/i.test(message)) {
+      return json({ ok: false, code: "replay", message }, 409);
+    }
+    await releaseRelaySignature(inspected.signature).catch(() => {});
     console.error("devnet relay submit failed");
     return json({ ok: false, message }, 502);
   }

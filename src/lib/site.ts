@@ -1,6 +1,6 @@
 /** Debug-signed devnet beta APK published by the Android workflow. */
 export const DEFAULT_APK_URL =
-  "https://github.com/locallaunchsc-cloud/solghost/releases/download/v0.1.0-devnet-beta/solghost-devnet-beta.apk";
+  "https://github.com/locallaunchsc-cloud/solghost/releases/download/v0.1.1-devnet-beta/solghost-devnet-beta.apk";
 
 /** Release asset, unless NEXT_PUBLIC_APK_URL overrides it. */
 export function getApkUrl(): string {

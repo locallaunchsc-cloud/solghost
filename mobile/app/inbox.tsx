@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect } from "expo-router";
 import * as Linking from "expo-linking";
-import { submitPacket } from "../src/chain";
+import { describePacket, submitPacket } from "../src/chain";
 import { acceptPacketText, loadInbox, markInbox } from "../src/inboxStore";
 import { listenForPackets, scanPackets } from "../src/ble";
 import { colors } from "../src/theme";
@@ -112,17 +112,29 @@ export default function InboxScreen() {
       >
         <Text style={styles.secondaryText}>Scan Bluetooth for 8 seconds</Text>
       </Pressable>
-      {items.map((item) => (
-        <View key={item.id} style={styles.card}>
-          <Text style={styles.meta}>{item.status} · hop {item.hops}</Text>
-          <Text selectable style={styles.id}>
-            {item.id}
-          </Text>
-          <Pressable style={styles.button} onPress={() => void submit(item)}>
-            <Text style={styles.buttonText}>Submit to devnet</Text>
-          </Pressable>
-        </View>
-      ))}
+      {items.map((item) => {
+        const details = describePacket(item.packet);
+        return (
+          <View key={item.id} style={styles.card}>
+            <Text style={styles.meta}>{item.status} · hop {item.hops}</Text>
+            {details ? (
+              <Text selectable style={styles.id}>
+                {details.amount} USDC to {details.destination}
+              </Text>
+            ) : (
+              <Text style={styles.id}>This packet does not pass the transfer checks.</Text>
+            )}
+            <Text selectable style={styles.id}>
+              From {details?.feePayer ?? "unknown"}
+            </Text>
+            {details ? (
+              <Pressable style={styles.button} onPress={() => void submit(item)}>
+                <Text style={styles.buttonText}>Submit to devnet</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
       {items.length === 0 ? <Text style={styles.note}>No signed transfers stored on this phone.</Text> : null}
       {status ? <Text style={styles.status}>{status}</Text> : null}
       <Text style={styles.note}>

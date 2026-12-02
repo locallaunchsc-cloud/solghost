@@ -30,6 +30,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 class SolGhostBleModule : Module() {
+  companion object {
+    private const val MAX_FRAME_BYTES = 4 + 4096
+  }
   private val serviceUuid: UUID = UUID.fromString("6f3e2a10-7b2c-4c1a-9e11-0a0b0c0d0e01")
   private val packetUuid: UUID = UUID.fromString("6f3e2a10-7b2c-4c1a-9e11-0a0b0c0d0e02")
   private val main = Handler(Looper.getMainLooper())
@@ -180,8 +183,14 @@ class SolGhostBleModule : Module() {
       value: ByteArray,
     ) {
       val current = incoming[device.address] ?: ByteArray(0)
-      val next = current.copyOf(maxOf(current.size, offset + value.size))
-      System.arraycopy(value, 0, next, offset, value.size)
+      val next = appendChunk(current, offset, value)
+      if (next == null) {
+        incoming.remove(device.address)
+        if (responseNeeded) {
+          gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_INVALID_ATTRIBUTE_LENGTH, 0, null)
+        }
+        return
+      }
       val text = takeComplete(next)
       if (text == null) {
         incoming[device.address] = next
@@ -283,9 +292,24 @@ class SolGhostBleModule : Module() {
     return result.get()
   }
 
+  /**
+   * Copy one GATT write into the reassembly buffer.
+   * The offset is attacker-controlled, so the allocation is capped at the framed packet size.
+   */
+  private fun appendChunk(current: ByteArray, offset: Int, value: ByteArray): ByteArray? {
+    if (offset < 0 || value.size > MAX_FRAME_BYTES) return null
+    if (offset > MAX_FRAME_BYTES - value.size) return null
+    val end = offset + value.size
+    val nextSize = maxOf(current.size, end)
+    if (nextSize > MAX_FRAME_BYTES) return null
+    val next = current.copyOf(nextSize)
+    System.arraycopy(value, 0, next, offset, value.size)
+    return next
+  }
+
   private fun frame(payload: String): ByteArray {
     val body = payload.toByteArray(Charsets.UTF_8)
-    if (body.size > 4096) throw IllegalArgumentException("That packet is too large for Bluetooth.")
+    if (4 + body.size > MAX_FRAME_BYTES) throw IllegalArgumentException("That packet is too large for Bluetooth.")
     val framed = ByteArray(4 + body.size)
     framed[0] = (body.size shr 24).toByte()
     framed[1] = (body.size shr 16).toByte()
@@ -301,7 +325,7 @@ class SolGhostBleModule : Module() {
       ((bytes[1].toInt() and 0xff) shl 16) or
       ((bytes[2].toInt() and 0xff) shl 8) or
       (bytes[3].toInt() and 0xff)
-    if (length < 0 || length > 4096 || bytes.size < 4 + length) return null
+    if (length < 0 || length > MAX_FRAME_BYTES - 4 || bytes.size < 4 + length) return null
     return String(bytes, 4, length, Charsets.UTF_8)
   }
 }

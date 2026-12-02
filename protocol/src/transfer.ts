@@ -1,6 +1,7 @@
 import {
   Keypair,
   PublicKey,
+  SYSVAR_RECENT_BLOCKHASHES_PUBKEY,
   SystemProgram,
   Transaction,
   type Connection,
@@ -167,7 +168,7 @@ export function inspectSignedTransfer(
     throw new Error("The transaction signature does not verify.");
   }
   if (!transaction.feePayer) throw new Error("The transaction has no fee payer.");
-  if (transaction.instructions.length < 2 || transaction.instructions.length > 3) {
+  if (transaction.instructions.length !== 3) {
     throw new Error("Expected a nonce advance and one USDC transfer.");
   }
 
@@ -178,19 +179,30 @@ export function inspectSignedTransfer(
   if (advance.data.length < 4 || advance.data.readUInt32LE(0) !== ADVANCE_NONCE) {
     throw new Error("The first instruction must advance the durable nonce.");
   }
-  const nonceAccount = advance.keys[0]?.pubkey;
-  if (!nonceAccount) throw new Error("The nonce advance is missing its nonce account.");
-
-  let transfer = transaction.instructions[transaction.instructions.length - 1];
-  if (transaction.instructions.length === 3) {
-    const create = transaction.instructions[1];
-    if (!create.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)) {
-      throw new Error("Only a durable-nonce USDC transfer can be relayed.");
-    }
-    if (create.data.length !== 1 || create.data[0] !== CREATE_IDEMPOTENT) {
-      throw new Error("Only a durable-nonce USDC transfer can be relayed.");
-    }
+  if (advance.keys.length < 3) throw new Error("The nonce advance is missing its authority.");
+  const nonceMeta = advance.keys[0];
+  const recentBlockhashes = advance.keys[1];
+  const nonceAuthority = advance.keys[2];
+  if (!nonceMeta || nonceMeta.isSigner || !nonceMeta.isWritable) {
+    throw new Error("The nonce account must be writable and not a signer.");
   }
+  if (!recentBlockhashes?.pubkey.equals(SYSVAR_RECENT_BLOCKHASHES_PUBKEY)) {
+    throw new Error("The nonce advance must read the recent blockhashes sysvar.");
+  }
+  if (!nonceAuthority?.isSigner || !nonceAuthority.pubkey.equals(transaction.feePayer)) {
+    throw new Error("The nonce authority must be the fee payer.");
+  }
+  const nonceAccount = nonceMeta.pubkey;
+
+  const create = transaction.instructions[1];
+  if (!create.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)) {
+    throw new Error("Only a durable-nonce USDC transfer can be relayed.");
+  }
+  if (create.data.length !== 1 || create.data[0] !== CREATE_IDEMPOTENT) {
+    throw new Error("Only a durable-nonce USDC transfer can be relayed.");
+  }
+
+  const transfer = transaction.instructions[2];
 
   if (!transfer.programId.equals(TOKEN_PROGRAM_ID)) {
     throw new Error("The payment must be a Token program transfer.");
@@ -217,6 +229,49 @@ export function inspectSignedTransfer(
         ? "The relay only submits Circle devnet USDC."
         : `The relay only submits mint ${expectedMint}.`,
     );
+  }
+  if (transfer.keys.length !== 4) {
+    throw new Error("The transfer must be signed by the token owner alone.");
+  }
+  const owner = transfer.keys[3];
+  if (!owner?.isSigner || !owner.pubkey.equals(transaction.feePayer)) {
+    throw new Error("The token owner must be the fee payer.");
+  }
+  const expectedSource = getAssociatedTokenAddressSync(
+    mint,
+    transaction.feePayer,
+    false,
+    TOKEN_PROGRAM_ID,
+    ASSOCIATED_TOKEN_PROGRAM_ID,
+  );
+  if (!source.equals(expectedSource)) {
+    throw new Error("The transfer must spend the fee payer's associated token account.");
+  }
+
+  const createPayer = create.keys[0];
+  const createAccount = create.keys[1]?.pubkey;
+  const createOwner = create.keys[2]?.pubkey;
+  const createMint = create.keys[3]?.pubkey;
+  if (!createPayer?.isSigner || !createPayer.pubkey.equals(transaction.feePayer) || !createOwner || !createMint) {
+    throw new Error("The recipient account create does not match this transfer.");
+  }
+  if (!createMint.equals(mint)) {
+    throw new Error("The recipient account create does not match this transfer.");
+  }
+  const expectedDestination = getAssociatedTokenAddressSync(
+    mint,
+    createOwner,
+    false,
+    TOKEN_PROGRAM_ID,
+    ASSOCIATED_TOKEN_PROGRAM_ID,
+  );
+  if (!destination.equals(expectedDestination) || !createAccount?.equals(destination)) {
+    throw new Error("The recipient account must be that owner's associated token account.");
+  }
+
+  const signedBy = transaction.signatures.filter((entry) => entry.signature != null);
+  if (signedBy.length !== 1 || !signedBy[0]?.publicKey.equals(transaction.feePayer)) {
+    throw new Error("The transfer must carry only the fee payer's signature.");
   }
 
   const signature = transaction.signature;
