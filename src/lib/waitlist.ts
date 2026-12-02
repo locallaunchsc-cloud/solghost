@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
-import { Redis } from "@upstash/redis";
+import { redisClient, redisRestCredentials } from "@/lib/redis";
 
 /**
  * Waitlist storage.
  *
- * Upstash Redis, provisioned from the Vercel Marketplace, supplies
- * UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. When either is
- * missing, signups are refused with a friendly error and nothing is written.
+ * Upstash Redis, provisioned from the Vercel Marketplace. The integration
+ * sets KV_REST_API_URL and KV_REST_API_TOKEN. UPSTASH_REDIS_REST_URL and
+ * UPSTASH_REDIS_REST_TOKEN are accepted too, and win when that pair is set.
+ * When neither pair is complete, signups are refused and nothing is written.
  *
  * Keys (stable across a rename of the display name):
  * - solghost:waitlist:emails   set of normalized emails
@@ -37,9 +38,7 @@ export type WaitlistResult =
   | { ok: false; reason: "unconfigured" | "rate" | "error" };
 
 export function isWaitlistStorageConfigured(): boolean {
-  return Boolean(
-    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN,
-  );
+  return redisRestCredentials() !== null;
 }
 
 export function normalizeEmail(value: unknown): string | null {
@@ -71,13 +70,6 @@ export function isSpamSubmission(hpField: unknown, startedAt: unknown): boolean 
   if (typeof startedAt !== "number" || !Number.isFinite(startedAt)) return false;
   const delta = Date.now() - startedAt;
   return delta >= 0 && delta < MIN_SUBMIT_MS;
-}
-
-function redisClient(): Redis | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
 }
 
 function clientIp(request: Request): string {

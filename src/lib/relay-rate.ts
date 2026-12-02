@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Redis } from "@upstash/redis";
+import { redisClient } from "@/lib/redis";
 
 const LIMIT = 8;
 const WINDOW_SECONDS = 60 * 60;
@@ -8,13 +8,6 @@ const memory = new Map<string, { count: number; resetAt: number }>();
 function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   return (forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown").slice(0, 128);
-}
-
-function redisClient(): Redis | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
 }
 
 /** True when this IP may submit. Redis when configured, otherwise this instance's memory. */

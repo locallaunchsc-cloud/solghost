@@ -41,7 +41,7 @@ const questions = [
   {
     id: "install",
     question: "How do I get the app if the internet is already off?",
-    answer: `Install the devnet beta APK while you still have a connection. GitHub Actions builds that APK, and this page links it when NEXT_PUBLIC_APK_URL is set. During a shutdown, someone who already has it can pass the file phone to phone. Don't install an APK a stranger sends you and calls ${APP_NAME}.`,
+    answer: `Install the devnet beta APK while you still have a connection. The download on this page is that file. During a shutdown, someone who already has it can pass the file phone to phone. Don't install an APK a stranger sends you and calls ${APP_NAME}.`,
   },
   {
     id: "keys",

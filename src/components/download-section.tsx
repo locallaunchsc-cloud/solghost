@@ -1,9 +1,10 @@
 import { APP_NAME } from "@/lib/brand";
+import { getApkUrl } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/section-heading";
 
 export function DownloadSection() {
-  const apkUrl = process.env.NEXT_PUBLIC_APK_URL?.trim();
+  const apkUrl = getApkUrl();
 
   return (
     <section id="download" className="py-16 sm:py-24">
@@ -11,38 +12,26 @@ export function DownloadSection() {
         <div>
           <SectionHeading
             eyebrow="Android APK · devnet beta"
-            title={apkUrl ? "Install the devnet beta." : "The APK is built in CI."}
+            title="Install the devnet beta."
             lede={`${APP_NAME} is Android-first. The beta signs Circle devnet USDC with a durable nonce and can pass that signature by QR or Bluetooth. It is not a mainnet wallet.`}
           />
           <p
             id="apk-status"
             className="mt-5 max-w-xl text-sm leading-6 text-pretty text-muted-foreground"
           >
-            {apkUrl
-              ? "This build is debug-signed for sideloading. Install it before you need it. During a shutdown, someone who already has the file can pass it phone to phone."
-              : "GitHub Actions uploads app-debug.apk as a workflow artifact. Set NEXT_PUBLIC_APK_URL to that file, or to a release URL, and this button becomes the download. Until then there is no file on this page."}{" "}
+            This build is debug-signed for sideloading. Install it before you need it.
+            During a shutdown, someone who already has the file can pass it phone to phone.{" "}
             Don&apos;t install an APK a stranger sends you and calls {APP_NAME}.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            {apkUrl ? (
-              <Button
-                nativeButton={false}
-                render={<a href={apkUrl} />}
-                aria-describedby="apk-status"
-                className="h-12 rounded-full px-6 text-base"
-              >
-                Download devnet beta APK
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                disabled
-                aria-describedby="apk-status"
-                className="h-12 rounded-full px-6 text-base"
-              >
-                APK builds in CI
-              </Button>
-            )}
+            <Button
+              nativeButton={false}
+              render={<a href={apkUrl} />}
+              aria-describedby="apk-status"
+              className="h-12 rounded-full px-6 text-base"
+            >
+              Download devnet beta APK
+            </Button>
             <span className="rounded-full border border-white/15 px-3 py-1 text-xs text-muted-foreground">
               Devnet beta
             </span>

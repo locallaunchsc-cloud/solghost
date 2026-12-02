@@ -32,9 +32,9 @@ The same packet can be pasted or scanned on [`/try`](/try). `POST /api/relay` su
 
 ### Get the APK
 
-GitHub Actions workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) builds a debug-signed `app-debug.apk` and uploads it as the artifact `solghost-devnet-beta-apk`.
+The debug-signed APK is [solghost-devnet-beta.apk](https://github.com/locallaunchsc-cloud/solghost/releases/download/v0.1.0-devnet-beta/solghost-devnet-beta.apk) on the `v0.1.0-devnet-beta` release. The site links that URL. Set `NEXT_PUBLIC_APK_URL` to point the button somewhere else.
 
-After a run, download that artifact from the Actions tab. To make the website button a real download, set `NEXT_PUBLIC_APK_URL` to the file URL and redeploy. Until that variable is set, the button says the APK builds in CI.
+GitHub Actions workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) builds `app-debug.apk` on a push to `main` that touches the app, renames it `solghost-devnet-beta.apk`, and publishes that release. The same file is uploaded as the artifact `solghost-devnet-beta-apk`.
 
 Local build, from a machine with Node 22, JDK 17 or 21, and the Android SDK:
 
@@ -76,17 +76,20 @@ npm run start   # serve the production build
 npm run lint    # eslint
 ```
 
-Copy [`.env.example`](.env.example) to `.env.local` if you want the waitlist to save signups locally. The page, the APK placeholder, and the relay stub all run with the variables empty.
+Copy [`.env.example`](.env.example) to `.env.local` if you want the waitlist to save signups locally. The page, the APK download, and the relay all run with the variables empty. The download button uses the published release APK until `NEXT_PUBLIC_APK_URL` is set.
 
 ## Environment variables
 
 | Variable | Required | What it does |
 | --- | --- | --- |
-| `UPSTASH_REDIS_REST_URL` | Only for the waitlist | REST URL from an Upstash Redis database |
-| `UPSTASH_REDIS_REST_TOKEN` | Only for the waitlist | REST token for that database |
+| `UPSTASH_REDIS_REST_URL` | Only for the waitlist | REST URL from an Upstash Redis database. Used when this and `UPSTASH_REDIS_REST_TOKEN` are both set. |
+| `UPSTASH_REDIS_REST_TOKEN` | Only for the waitlist | REST token paired with `UPSTASH_REDIS_REST_URL`. |
+| `KV_REST_API_URL` | Only for the waitlist | Same REST URL, under the name the Vercel Upstash integration writes. Used when the `UPSTASH_REDIS_REST_*` pair is unset. |
+| `KV_REST_API_TOKEN` | Only for the waitlist | REST token paired with `KV_REST_API_URL`. |
+| `NEXT_PUBLIC_APK_URL` | No | Overrides the default devnet beta APK link. |
 | `NEXT_PUBLIC_SITE_URL` | No | Canonical `https://…` origin for social cards and JSON-LD. On Vercel, unset falls back to `VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`. |
 
-If either Redis variable is missing, `POST /api/waitlist` responds with **503** and a short explanation. The page stays up. Nothing is written.
+If neither Redis pair is complete, `POST /api/waitlist` responds with **503** and a short explanation. The page stays up. Nothing is written. A URL from one pair is never used with a token from the other.
 
 ## Waitlist storage
 
@@ -98,7 +101,7 @@ Turn it on:
 2. Add Upstash Redis and connect it to the project.
    - Dashboard: project → **Storage** → **Create** → **Upstash Redis** (or [the Marketplace](https://vercel.com/marketplace)).
    - CLI, from the linked project directory: `vercel integration add upstash`
-3. Confirm the project has `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. The integration sets both. Do not commit them.
+3. Confirm the project has `KV_REST_API_URL` and `KV_REST_API_TOKEN`. That is the pair the Vercel Upstash integration writes. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work, and that pair wins when both are present. Do not commit them.
 4. Redeploy so the serverless functions see the new variables.
 5. Locally, pull them without printing them: `vercel env pull .env.local`
 
@@ -140,7 +143,7 @@ Read the list in the Upstash console's data browser. The `solghost:waitlist:` pr
 
 `cluster` is optional and must be `devnet` when present. Mainnet is rejected.
 
-A body that includes a private key, seed, mnemonic, or keypair is rejected with **400**. A shape that does not match is also **400**. A transaction devnet accepts returns the signature and an explorer URL. Each IP can submit 8 times an hour. With Upstash Redis configured, that limit is shared across instances. Without it, each server instance keeps its own count.
+A body that includes a private key, seed, mnemonic, or keypair is rejected with **400**. A shape that does not match is also **400**. A transaction devnet accepts returns the signature and an explorer URL. Each IP can submit 8 times an hour. With either Redis pair configured, that limit is shared across instances. Without it, each server instance keeps its own count.
 
 ```bash
 curl -s http://127.0.0.1:3000/api/relay
@@ -156,8 +159,8 @@ The app is a Next.js App Router project. Vercel detects the framework. No custom
 1. Push this repository.
 2. Import it at [vercel.com/new](https://vercel.com/new). Framework preset: **Next.js**. Root directory: the repository root.
 3. Install command `npm install`. Build command `npm run build`. Node.js 22 or newer.
-4. Deploy. The page, social card, APK placeholder, and relay stub work with no environment variables.
-5. To save waitlist emails, add Upstash Redis as described above and redeploy.
+4. Deploy. The page, social card, APK download, and relay work with no environment variables.
+5. To save waitlist emails, add Upstash Redis as described above and redeploy. The integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` are enough.
 6. Optional: set `NEXT_PUBLIC_SITE_URL` to the production origin, including `https://`, and redeploy so Open Graph and Twitter image URLs use that host.
 
 From a machine with the Vercel CLI logged in:

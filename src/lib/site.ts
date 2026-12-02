@@ -1,3 +1,13 @@
+/** Debug-signed devnet beta APK published by the Android workflow. */
+export const DEFAULT_APK_URL =
+  "https://github.com/locallaunchsc-cloud/solghost/releases/download/v0.1.0-devnet-beta/solghost-devnet-beta.apk";
+
+/** Release asset, unless NEXT_PUBLIC_APK_URL overrides it. */
+export function getApkUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_APK_URL?.trim();
+  return explicit || DEFAULT_APK_URL;
+}
+
 /**
  * Absolute origin for canonical and social URLs.
  * Set NEXT_PUBLIC_SITE_URL in production when you have a stable domain.
