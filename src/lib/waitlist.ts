@@ -9,15 +9,15 @@ import { Redis } from "@upstash/redis";
  * missing, signups are refused with a friendly error and nothing is written.
  *
  * Keys (stable across a rename of the display name):
- * - offline-usdc:waitlist:emails   set of normalized emails
- * - offline-usdc:waitlist:entries  list of JSON signup objects
- * - offline-usdc:waitlist:rl:*     hourly counters, hashed IP, not the signup
+ * - solghost:waitlist:emails   set of normalized emails
+ * - solghost:waitlist:entries  list of JSON signup objects
+ * - solghost:waitlist:rl:*     hourly counters, hashed IP, not the signup
  */
 
-export const WAITLIST_EMAILS_KEY = "offline-usdc:waitlist:emails";
-export const WAITLIST_ENTRIES_KEY = "offline-usdc:waitlist:entries";
+export const WAITLIST_EMAILS_KEY = "solghost:waitlist:emails";
+export const WAITLIST_ENTRIES_KEY = "solghost:waitlist:entries";
 
-const RATE_PREFIX = "offline-usdc:waitlist:rl:";
+const RATE_PREFIX = "solghost:waitlist:rl:";
 const RATE_LIMIT = 8;
 const RATE_WINDOW_SECONDS = 60 * 60;
 

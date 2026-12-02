@@ -70,7 +70,7 @@ export function MeshField() {
           <p className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
             Signed transfer
           </p>
-          <p className="text-sm font-medium">USDC, waiting for a path</p>
+          <p className="text-sm font-medium">USDC, unseen until it settles</p>
         </div>
         <p className="text-xs font-medium text-solana-green">Offline</p>
       </div>

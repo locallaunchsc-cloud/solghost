@@ -31,7 +31,7 @@ export function HowItWorks() {
         <SectionHeading
           eyebrow="How it works"
           title="Four steps. Only the last one needs a signal."
-          lede="Phones are the network. Solana is where the payment becomes real."
+          lede="A signed USDC transfer can move while the internet can't see it. Solana is where it becomes real."
         />
         <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (

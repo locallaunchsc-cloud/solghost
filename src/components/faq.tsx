@@ -12,7 +12,7 @@ const questions = [
     id: "offline",
     question: "Is an offline transfer actually paid?",
     answer:
-      "Not yet. Until Solana confirms it, the mesh is carrying a signed instruction, not a balance. The person receiving it cannot see whether the sender still has the USDC. Treat it as a promise between people who trust each other.",
+      "Not yet. Until Solana confirms it, the mesh is carrying a signed instruction the internet cannot see. It is not a balance. The person receiving it cannot tell whether the sender still has the USDC. Treat it as a promise between people who trust each other.",
   },
   {
     id: "double-spend",

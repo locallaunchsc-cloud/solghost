@@ -1,8 +1,8 @@
-# Offline USDC
+# SolGhost
 
-Landing page for **Offline USDC**, an Android-first wallet for sending USDC on Solana when the internet is down.
+Landing page for **SolGhost**, an Android-first wallet for sending USDC on Solana when the internet is down.
 
-Phones sign a transfer offline with a Solana durable nonce and pass it across a Bluetooth LE mesh, store and forward. Whichever phone gets online first submits it. Caps stay low because the receiver cannot see the sender's balance until the transfer settles.
+Phones sign a transfer offline with a Solana durable nonce and pass it across a Bluetooth LE mesh, store and forward. The payment can move while the internet can't see it. Whichever phone gets online first submits it. Caps stay low because the receiver cannot see the sender's balance until the transfer settles.
 
 The working name is a single constant, `APP_NAME`, in [`src/lib/brand.ts`](src/lib/brand.ts). Change that string to rename the product across the page, metadata, and social card.
 
@@ -61,11 +61,11 @@ What gets stored:
 
 | Redis key | Type | Contents |
 | --- | --- | --- |
-| `offline-usdc:waitlist:emails` | set | Normalized email addresses, used to ignore duplicates |
-| `offline-usdc:waitlist:entries` | list | JSON objects `{ email, xHandle, createdAt, source }` |
-| `offline-usdc:waitlist:rl:<hash>` | string | Signup attempts per hashed IP. Expires after one hour. The IP is not stored on the signup. |
+| `solghost:waitlist:emails` | set | Normalized email addresses, used to ignore duplicates |
+| `solghost:waitlist:entries` | list | JSON objects `{ email, xHandle, createdAt, source }` |
+| `solghost:waitlist:rl:<hash>` | string | Signup attempts per hashed IP. Expires after one hour. The IP is not stored on the signup. |
 
-Read the list in the Upstash console's data browser. The key prefix is fixed in [`src/lib/waitlist.ts`](src/lib/waitlist.ts) so renaming `APP_NAME` does not orphan existing signups.
+Read the list in the Upstash console's data browser. The `solghost:waitlist:` prefix is defined in [`src/lib/waitlist.ts`](src/lib/waitlist.ts).
 
 `POST /api/waitlist` accepts JSON:
 

@@ -23,7 +23,7 @@ export function WhySolana() {
         <SectionHeading
           eyebrow="Why Solana and USDC"
           title="Solana can hold a signature. USDC is the only thing we send."
-          lede="Offline, any phone can check the signature. Nobody can check the balance. That split is the whole design."
+          lede="While the internet is gone, any phone can check the signature. Nobody can check the balance. That split is the whole design."
         />
         <div className="mt-10 grid gap-4 lg:grid-cols-3">
           {reasons.map((reason) => (
