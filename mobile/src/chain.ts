@@ -13,8 +13,10 @@ import {
   USDC_DECIMALS,
   buildAndSignDurableNonceTransfer,
   configuredMint,
+  decodePacket,
   devnetRpcUrl,
   encodePacket,
+  inspectSignedTransfer,
   readNonceValue,
   submitSignedDevnetTransfer,
 } from "@solghost/protocol";
@@ -136,9 +138,22 @@ export async function signOfflineTransfer(input: {
 }
 
 export async function submitPacket(packet: string) {
-  const { decodePacket } = await import("@solghost/protocol");
   const raw = decodePacket(packet);
   return submitSignedDevnetTransfer(raw, devnetRpcUrl());
+}
+
+/** What this packet will do, or null when it does not pass the relay checks. */
+export function describePacket(packet: string): { amount: string; destination: string; feePayer: string } | null {
+  try {
+    const inspected = inspectSignedTransfer(decodePacket(packet));
+    return {
+      amount: formatUsdc(inspected.amount),
+      destination: inspected.destination,
+      feePayer: inspected.feePayer,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export const usdcDecimals = USDC_DECIMALS;

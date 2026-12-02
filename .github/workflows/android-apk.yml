@@ -2,6 +2,13 @@ name: Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "mobile/**"
+      - "protocol/**"
+      - ".github/workflows/android-apk.yml"
   push:
     branches:
       - main
@@ -47,6 +54,9 @@ jobs:
       - run: npm ci
         working-directory: protocol
       - run: npm test
+        working-directory: protocol
+      - name: App guard tests
+        run: npx tsx --test ../src/lib/client-ip.test.ts ../src/lib/relay-guard.test.ts ../src/lib/security-headers.test.ts ../src/lib/qr-image.test.ts
         working-directory: protocol
 
   apk:
@@ -94,6 +104,7 @@ jobs:
           path: solghost-devnet-beta.apk
           if-no-files-found: error
       - name: Publish devnet beta release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.0-devnet-beta

@@ -166,7 +166,7 @@ export const RELAY_CONTRACT = {
     asset: "Circle devnet USDC",
     mint: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
     maxAmount: "10 USDC",
-    rateLimit: "8 submits per IP per hour",
+    rateLimit: "8 submits per IP per hour, and 40 submits per hour for the whole relay",
   },
   notes: [
     "Devnet only. Devnet USDC has no dollar value.",

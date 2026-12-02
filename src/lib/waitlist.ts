@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { clientIp } from "@/lib/client-ip";
 import { redisClient, redisRestCredentials } from "@/lib/redis";
 
 /**
@@ -70,12 +71,6 @@ export function isSpamSubmission(hpField: unknown, startedAt: unknown): boolean 
   if (typeof startedAt !== "number" || !Number.isFinite(startedAt)) return false;
   const delta = Date.now() - startedAt;
   return delta >= 0 && delta < MIN_SUBMIT_MS;
-}
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-  return ip.slice(0, 128);
 }
 
 export async function saveWaitlistEntry(

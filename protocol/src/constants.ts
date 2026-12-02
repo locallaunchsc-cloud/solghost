@@ -26,8 +26,23 @@ export const PACKET_PREFIX = "sg1:";
 
 export const MAX_MESH_HOPS = 5;
 
+const BASE58_SIGNATURE = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
+
 export function explorerTxUrl(signature: string): string {
+  if (!BASE58_SIGNATURE.test(signature)) {
+    throw new Error("The transaction signature is not base58.");
+  }
   return `https://explorer.solana.com/tx/${signature}?cluster=devnet`;
+}
+
+/** Allow the devnet explorer link and nothing else. */
+export function safeExplorerHref(value: string): string | null {
+  try {
+    const signature = value.slice("https://explorer.solana.com/tx/".length).split("?")[0] ?? "";
+    return value === explorerTxUrl(signature) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 export function devnetRpcUrl(): string {
