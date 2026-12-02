@@ -32,7 +32,7 @@ The same packet can be pasted or scanned on [`/try`](/try). `POST /api/relay` su
 
 ### Get the APK
 
-The debug-signed APK is [solghost-devnet-beta.apk](https://github.com/locallaunchsc-cloud/solghost/releases/download/v0.1.0-devnet-beta/solghost-devnet-beta.apk) on the `v0.1.0-devnet-beta` release. The site links that URL. Set `NEXT_PUBLIC_APK_URL` to point the button somewhere else.
+The debug-signed APK is [solghost-devnet-beta.apk](https://github.com/locallaunchsc-cloud/solghost/releases/download/v0.1.1-devnet-beta/solghost-devnet-beta.apk) on the `v0.1.1-devnet-beta` release. The site links that URL. Set `NEXT_PUBLIC_APK_URL` to point the button somewhere else. The earlier `v0.1.0-devnet-beta` release stays available.
 
 GitHub Actions workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) builds `app-debug.apk` on a push to `main` that touches the app, renames it `solghost-devnet-beta.apk`, and publishes that release. The same file is uploaded as the artifact `solghost-devnet-beta-apk`.
 
