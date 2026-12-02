@@ -3,10 +3,15 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "mobile/**"
       - "protocol/**"
       - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
 
 jobs:
   protocol:
@@ -35,7 +40,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # v3 installs the removed SDK package "tools" by default and fails with
+      # "Failed to find package 'tools'". v4 skips that package. The list below
+      # is Expo SDK 58 / React Native 0.88: compileSdk 37, build-tools 37.0.0,
+      # NDK 27.1.12297006.
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-37 build-tools;37.0.0 cmake;3.22.1 ndk;27.1.12297006
       - run: npm ci && npm run build
         working-directory: protocol
       - run: npm ci
@@ -44,8 +55,27 @@ jobs:
         working-directory: mobile
       - run: chmod +x ./gradlew && ./gradlew assembleDebug --no-daemon
         working-directory: mobile/android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+      - name: Rename APK
+        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk solghost-devnet-beta.apk
       - uses: actions/upload-artifact@v4
         with:
           name: solghost-devnet-beta-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          path: solghost-devnet-beta.apk
           if-no-files-found: error
+      - name: Publish devnet beta release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0-devnet-beta
+          name: SolGhost v0.1.0-devnet-beta
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: solghost-devnet-beta.apk
+          body: |
+            Debug-signed Android APK for the SolGhost devnet beta.
+
+            Install from unknown sources. This is not a mainnet wallet. The app signs Circle devnet USDC with a durable nonce and can pass that signature by QR or Bluetooth.
+
+            Asset: `solghost-devnet-beta.apk` (the debug `app-debug.apk`, renamed).
