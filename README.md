@@ -181,7 +181,16 @@ The card uses [Syne](https://fonts.google.com/specimen/Syne) (Bonjour Monde), sh
 
 ## What is intentionally not here
 
-- No APK. The button is disabled and labeled coming soon.
-- No wallet, no signing, and no Solana RPC calls.
-- The relay does not broadcast transactions.
-- No new token.
+- No mainnet. The relay rejects anything except devnet.
+- No project token, ticker, or new contract. USDC means Circle's USDC.
+- No private keys on the server. The relay only accepts an already-signed transaction.
+- No double-spend lock beyond the nonce. See the limits above.
+
+## License
+
+The SolGhost code is [MIT](LICENSE).
+
+Two pieces keep their own notices:
+
+- The Syne font in `assets/fonts/` is SIL Open Font License. See `assets/fonts/OFL.txt`. It is not relicensed as MIT.
+- The Expo app scaffold notice remains in `mobile/LICENSE` (MIT, copyright 650 Industries / Expo).
