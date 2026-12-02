@@ -40,13 +40,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # v3 installs the removed SDK package "tools" by default and fails with
-      # "Failed to find package 'tools'". v4 skips that package. The list below
-      # is Expo SDK 58 / React Native 0.88: compileSdk 37, build-tools 37.0.0,
-      # NDK 27.1.12297006.
+      # v3 installs the removed SDK package "tools" and fails with
+      # "Failed to find package 'tools'". v4 does not. API 37 is published as
+      # platforms;android-37.0 (there is no platforms;android-37). Build-tools
+      # 37.0.0 and NDK 27.1.12297006 match Expo SDK 58 / React Native 0.88.
+      # CMake comes from the ubuntu-latest image; Gradle installs a missing one.
       - uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools platforms;android-37 build-tools;37.0.0 cmake;3.22.1 ndk;27.1.12297006
+          packages: platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;27.1.12297006
+      - name: Alias the API 37 platform
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ ! -e "$sdk/platforms/android-37" ] && [ -d "$sdk/platforms/android-37.0" ]; then
+            ln -s android-37.0 "$sdk/platforms/android-37"
+          fi
+          ls -d "$sdk/platforms"/android-37* "$sdk/build-tools"/37* "$sdk/ndk"/*
       - run: npm ci && npm run build
         working-directory: protocol
       - run: npm ci
