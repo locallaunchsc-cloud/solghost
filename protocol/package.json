@@ -8,7 +8,8 @@
   "scripts": {
     "build": "tsc",
     "test": "tsx --test src/transfer.test.ts src/mesh.test.ts",
-    "test:devnet": "tsx --test src/devnet.integration.test.ts"
+    "test:devnet": "tsx --test src/devnet.integration.test.ts",
+    "test:localnet": "tsx --test --test-timeout 180000 src/localnet.integration.test.ts"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.14",

@@ -51,7 +51,10 @@ Protocol tests:
 
 ```bash
 npm test --prefix protocol
+npm run test:localnet --prefix protocol
 ```
+
+`test:localnet` needs the Agave CLI (`solana-test-validator`) on `PATH`. It boots a local validator, airdrops SOL, creates a 6-decimal mint, funds the sender, creates a durable nonce, and signs offline with the same functions the phone uses. The signed bytes go through the `sg1:` packet codec, then through the same submit path as the relay. The test checks confirmation, the receiver's balance, a nonce advance, a missing receiver token account, a clean replay rejection, and the 10 USDC cap. `SOLGHOST_MINT` points that run at the test mint. Unset, the mint is Circle's devnet USDC.
 
 ## Local development
 
@@ -86,6 +89,7 @@ Copy [`.env.example`](.env.example) to `.env.local` if you want the waitlist to 
 | `UPSTASH_REDIS_REST_TOKEN` | Only for the waitlist | REST token paired with `UPSTASH_REDIS_REST_URL`. |
 | `KV_REST_API_URL` | Only for the waitlist | Same REST URL, under the name the Vercel Upstash integration writes. Used when the `UPSTASH_REDIS_REST_*` pair is unset. |
 | `KV_REST_API_TOKEN` | Only for the waitlist | REST token paired with `KV_REST_API_URL`. |
+| `SOLGHOST_MINT` | No | Mint for offline transfers when a caller does not pass one. Unset means Circle's devnet USDC, `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`. The local validator test sets this to its own 6-decimal mint. `EXPO_PUBLIC_SOLGHOST_MINT` is the same override in the app. |
 | `NEXT_PUBLIC_APK_URL` | No | Overrides the default devnet beta APK link. |
 | `NEXT_PUBLIC_SITE_URL` | No | Canonical `https://…` origin for social cards and JSON-LD. On Vercel, unset falls back to `VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`. |
 

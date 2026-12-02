@@ -7,6 +7,7 @@ export {
   MAX_MESH_HOPS,
   explorerTxUrl,
   devnetRpcUrl,
+  configuredMint,
 } from "./constants";
 export { encodePacket, decodePacket, wrapEnvelope, parseEnvelope, ingestPacket } from "./mesh";
 export type { MeshEnvelope, InboxItem } from "./mesh";

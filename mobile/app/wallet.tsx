@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { createNonceAccount, formatUsdc, loadNonce, refreshNonce, solBalance, usdcBalance, devnetUsdcMint } from "../src/chain";
+import { createNonceAccount, devnetUsdcMint, formatUsdc, loadNonce, refreshNonce, solBalance, usdcBalance } from "../src/chain";
 import { colors } from "../src/theme";
 import { createWallet, forgetWallet, importWallet, loadWallet } from "../src/wallet";
 export default function WalletScreen() {
@@ -58,7 +58,7 @@ export default function WalletScreen() {
       </Text>
       <Text style={styles.meta}>{sol} SOL · {usdc} devnet USDC</Text>
       <Text selectable style={styles.meta}>
-        Mint {devnetUsdcMint}
+        Mint {devnetUsdcMint()}
       </Text>
       <Pressable
         disabled={busy}

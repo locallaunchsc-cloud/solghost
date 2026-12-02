@@ -5,12 +5,15 @@ export async function ensureBlePermissions(): Promise<void> {
   if (Platform.OS !== "android") {
     throw new Error("This beta's Bluetooth mesh is Android-only.");
   }
-  const results = await PermissionsAndroid.requestMultiple([
-    PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-    PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-    PermissionsAndroid.PERMISSIONS.BLUETOOTH_ADVERTISE,
-    PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-  ]);
+  const permissions =
+    typeof Platform.Version === "number" && Platform.Version >= 31
+      ? [
+          PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+          PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+          PermissionsAndroid.PERMISSIONS.BLUETOOTH_ADVERTISE,
+        ]
+      : [PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION];
+  const results = await PermissionsAndroid.requestMultiple(permissions);
   const denied = Object.values(results).some((value) => value !== PermissionsAndroid.RESULTS.GRANTED);
   if (denied) {
     throw new Error("Bluetooth permission is required to pass a transaction to a nearby phone.");

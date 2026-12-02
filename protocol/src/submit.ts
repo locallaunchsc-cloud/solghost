@@ -1,4 +1,3 @@
-import bs58 from "bs58";
 import { Connection, type PublicKey } from "@solana/web3.js";
 import { devnetRpcUrl, explorerTxUrl } from "./constants";
 import { inspectSignedTransfer, type InspectedTransfer } from "./transfer";
@@ -20,7 +19,6 @@ export async function submitSignedDevnetTransfer(
       ? new Connection(connectionOrRpc, "confirmed")
       : connectionOrRpc;
   const transfer = inspectSignedTransfer(raw, options);
-  const wireSignature = bs58.encode(Buffer.from(transfer.signature, "base64"));
   let confirmation: SubmitResult["confirmation"] = "submitted";
   try {
     const signature = await connection.sendRawTransaction(Buffer.from(raw), {
@@ -46,12 +44,7 @@ export async function submitSignedDevnetTransfer(
   } catch (error) {
     const message = error instanceof Error ? error.message : "Devnet submit failed.";
     if (/already been processed|AlreadyProcessed/i.test(message)) {
-      return {
-        signature: wireSignature,
-        explorerUrl: explorerTxUrl(wireSignature),
-        confirmation: "confirmed",
-        transfer,
-      };
+      throw new Error("This signed transfer was already processed.");
     }
     throw new Error(message);
   }

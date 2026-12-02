@@ -14,6 +14,27 @@ permissions:
   contents: write
 
 jobs:
+  localnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: protocol/package-lock.json
+      - name: Install Agave
+        run: |
+          curl -fsSL https://release.anza.xyz/v4.4.2/install -o /tmp/agave-install.sh
+          sh /tmp/agave-install.sh v4.4.2
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+          solana-test-validator --version
+      - run: npm ci
+        working-directory: protocol
+      - run: npm run test:localnet
+        working-directory: protocol
+
   protocol:
     runs-on: ubuntu-latest
     steps:
@@ -30,7 +51,7 @@ jobs:
 
   apk:
     runs-on: ubuntu-latest
-    needs: protocol
+    needs: [protocol, localnet]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

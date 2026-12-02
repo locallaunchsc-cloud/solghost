@@ -12,7 +12,7 @@ import {
   createTransferCheckedInstruction,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { DEVNET_USDC_MINT, MAX_TRANSFER_RAW, USDC_DECIMALS } from "./constants";
+import { DEVNET_USDC_MINT, MAX_TRANSFER_RAW, USDC_DECIMALS, configuredMint } from "./constants";
 
 const ADVANCE_NONCE = 4;
 const TRANSFER_CHECKED = 12;
@@ -85,7 +85,7 @@ export function buildAndSignDurableNonceTransfer(input: {
     typeof input.destinationOwner === "string"
       ? new PublicKey(input.destinationOwner)
       : input.destinationOwner;
-  const mint = input.mint ?? DEVNET_USDC_MINT;
+  const mint = input.mint ?? configuredMint();
   const decimals = input.decimals ?? USDC_DECIMALS;
   const maxAmount = input.maxAmount ?? MAX_TRANSFER_RAW;
   assertTransferAmount(input.amount, maxAmount);
@@ -159,7 +159,7 @@ export function inspectSignedTransfer(
   raw: Uint8Array,
   options?: { mint?: PublicKey; maxAmount?: bigint; decimals?: number },
 ): InspectedTransfer {
-  const expectedMint = (options?.mint ?? DEVNET_USDC_MINT).toBase58();
+  const expectedMint = (options?.mint ?? configuredMint()).toBase58();
   const maxAmount = options?.maxAmount ?? MAX_TRANSFER_RAW;
   const expectedDecimals = options?.decimals ?? USDC_DECIMALS;
   const transaction = Transaction.from(raw);
@@ -212,7 +212,11 @@ export function inspectSignedTransfer(
     throw new Error("The transfer is missing accounts.");
   }
   if (mint.toBase58() !== expectedMint) {
-    throw new Error("The relay only submits Circle devnet USDC.");
+    throw new Error(
+      expectedMint === DEVNET_USDC_MINT.toBase58()
+        ? "The relay only submits Circle devnet USDC."
+        : `The relay only submits mint ${expectedMint}.`,
+    );
   }
 
   const signature = transaction.signature;
@@ -233,9 +237,20 @@ export function inspectSignedTransfer(
 export async function readNonceValue(rpcUrl: string, nonceAccount: string): Promise<string> {
   const { Connection: SolanaConnection, NonceAccount, PublicKey: SolanaPublicKey } = await import("@solana/web3.js");
   const account = new SolanaPublicKey(nonceAccount);
-  const info = await new SolanaConnection(rpcUrl, "confirmed").getAccountInfo(account, "confirmed");
-  if (!info) throw new Error("Nonce account not found. Create it while you are online.");
-  return NonceAccount.fromAccountData(info.data).nonce;
+  const connection = new SolanaConnection(rpcUrl, "confirmed");
+  try {
+    const info = await connection.getAccountInfo(account, "confirmed");
+    if (!info) throw new Error("Nonce account not found. Create it while you are online.");
+    return NonceAccount.fromAccountData(info.data).nonce;
+  } finally {
+    const socket = (
+      connection as unknown as {
+        _rpcWebSocket?: { close: () => void; setAutoReconnect?: (enabled: boolean) => void };
+      }
+    )._rpcWebSocket;
+    socket?.setAutoReconnect?.(false);
+    socket?.close();
+  }
 }
 
 export function advanceNonceDiscriminator(): Buffer {

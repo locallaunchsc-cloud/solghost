@@ -10,9 +10,9 @@ import {
 } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import {
-  DEVNET_USDC_MINT,
   USDC_DECIMALS,
   buildAndSignDurableNonceTransfer,
+  configuredMint,
   devnetRpcUrl,
   encodePacket,
   readNonceValue,
@@ -53,7 +53,7 @@ export async function solBalance(owner: PublicKey): Promise<bigint> {
 }
 
 export async function usdcBalance(owner: PublicKey): Promise<bigint> {
-  const ata = getAssociatedTokenAddressSync(DEVNET_USDC_MINT, owner);
+  const ata = getAssociatedTokenAddressSync(configuredMint(), owner);
   try {
     const balance = await connection().getTokenAccountBalance(ata, "confirmed");
     return BigInt(balance.value.amount);
@@ -142,4 +142,8 @@ export async function submitPacket(packet: string) {
 }
 
 export const usdcDecimals = USDC_DECIMALS;
-export const devnetUsdcMint = DEVNET_USDC_MINT.toBase58();
+
+/** Circle devnet USDC unless SOLGHOST_MINT or EXPO_PUBLIC_SOLGHOST_MINT is set. */
+export function devnetUsdcMint(): string {
+  return configuredMint().toBase58();
+}
